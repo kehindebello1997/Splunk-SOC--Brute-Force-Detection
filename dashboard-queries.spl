@@ -1,0 +1,28 @@
+# Run each search separately; headings are not SPL.
+# Total failed logins
+index=* EventCode=4625
+| stats count AS Failed_Logins
+
+# Daily failed login activity
+index=* EventCode=4625
+| timechart span=1d count AS Failed_Logins
+
+# Top source IP addresses
+index=* EventCode=4625
+| stats count AS Failed_Attempts by Source_Network_Address
+| sort - Failed_Attempts
+
+# Targeted user accounts
+index=* EventCode=4625
+| rex field=_raw "(?s)Account For Which Logon Failed:\s+Security ID:[^\r\n]*\s+Account Name:\s+(?<Target_Account>[^\r\n]+)"
+| eval Target_Account=trim(Target_Account)
+| eval Target_Account=if(isnull(Target_Account) OR Target_Account="-","Not Recorded",Target_Account)
+| stats count AS Failed_Attempts by Target_Account
+| sort - Failed_Attempts
+
+# Potential brute force detections
+index=* EventCode=4625
+| bin _time span=5m
+| stats count AS Failed_Attempts by _time host
+| where Failed_Attempts >= 5
+| sort - Failed_Attempts

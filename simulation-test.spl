@@ -1,0 +1,5 @@
+| makeresults count=6
+| eval host="SOC-LAB-TEST", EventCode=4625
+| bin _time span=5m
+| stats count AS Failed_Attempts by _time host
+| where Failed_Attempts >= 5
